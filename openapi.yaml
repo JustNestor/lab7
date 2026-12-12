@@ -1,0 +1,117 @@
+openapi: 3.0.3
+info: { title: Сервіс інвентаризації, version: 1.0.0 }
+paths:
+  /RegisterForm.html:
+    get: { responses: { '200': { $ref: '#/components/responses/Page' } } }
+  /SearchForm.html:
+    get: { responses: { '200': { $ref: '#/components/responses/Page' } } }
+  /inventory:
+    get:
+      responses:
+        '200':
+          description: Усі речі
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Item' } } } }
+        '500': &err { $ref: '#/components/responses/Error' }
+    post:
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { $ref: '#/components/schemas/Name' }
+                description: { $ref: '#/components/schemas/Description' }
+                photo: { type: string, format: binary }
+      responses:
+        '201':
+          description: Створено
+          headers: { Location: { schema: { type: string } } }
+          content: &itemOrPage
+            application/json: { schema: { $ref: '#/components/schemas/Item' } }
+            text/html: { schema: { type: string } }
+        '400': *err
+        '413': *err
+        '415': *err
+        '500': *err
+  /inventory/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      responses: { '200': { $ref: '#/components/responses/Item' }, '400': *err, '404': *err, '500': *err }
+    patch:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                name: { $ref: '#/components/schemas/Name' }
+                description: { $ref: '#/components/schemas/Description' }
+      responses: { '200': { $ref: '#/components/responses/Item' }, '400': *err, '404': *err, '413': *err, '415': *err, '500': *err }
+    delete:
+      responses: { '204': { description: Видалено }, '400': *err, '404': *err, '500': *err }
+  /inventory/{id}/photo:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      responses:
+        '200':
+          description: Фото
+          content:
+            image/jpeg: { schema: &bin { type: string, format: binary } }
+            image/png: { schema: *bin }
+            image/gif: { schema: *bin }
+            image/webp: { schema: *bin }
+        '400': *err
+        '404': *err
+        '500': *err
+    put:
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              additionalProperties: false
+              properties: { photo: *bin }
+      responses: { '200': { $ref: '#/components/responses/Item' }, '400': *err, '404': *err, '413': *err, '415': *err, '500': *err }
+  /search:
+    get:
+      parameters:
+        - { name: id, in: query, required: true, schema: { $ref: '#/components/schemas/Id' } }
+        - { name: includePhoto, in: query, schema: { type: string, enum: ['on'] } }
+      responses:
+        '200': { description: Знайдено, content: *itemOrPage }
+        '400': *err
+        '404': *err
+        '500': *err
+components:
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+  responses:
+    Page: { description: HTML-форма, content: { text/html: { schema: { type: string } } } }
+    Item: { description: Річ, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+    Error: { description: Помилка, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Id: { type: integer, minimum: 1, maximum: 2147483647 }
+    Name: { type: string, maxLength: 200, pattern: '^[^\x00]*[^\s\x00][^\x00]*$' }
+    Description: { type: string, maxLength: 2000, pattern: '^[^\x00]*$' }
+    Item:
+      type: object
+      required: [id, name, description]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        photoUrl: { type: string, nullable: true }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: object, properties: { status: { type: integer }, message: { type: string } } }
