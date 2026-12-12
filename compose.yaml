@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=${DB_NAME}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/initdb.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost"]
+      interval: 3s
+      retries: 10
+  server:
+    build: .
+    env_file: .env
+    ports:
+      - "${NODE_DOCKER_PORT}:${NODE_DOCKER_PORT}"
+      - "127.0.0.1:9229:9229"
+    volumes:
+      - ./:/usr/src/app
+      - /usr/src/app/node_modules
+      - photos:/data/photos
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  db-data:
+  photos:
