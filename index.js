@@ -73,7 +73,7 @@ function sendItem(res, item) {
     html: () => res.send(`<!DOCTYPE html><meta charset="utf-8">
 <h1>Річ №${item.id}: ${item.name}</h1>
 <p>${item.description}</p>
-${item.photoUrl ? `<p><a href="${item.photoUrl}">Фото</a></p>` : ''}
+${item.photoUrl ? `<p><img src="${item.photoUrl}" alt="Фото речі №${item.id}" style="max-width:100%; max-height:400px"></p>` : ''}
 <a href="/RegisterForm.html">Реєстрація</a> | <a href="/SearchForm.html">Пошук</a>`),
   });
 }
